@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Kasir Style</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="configsupabase.js"></script>
+    <script src="app.js"></script>
+
+    <style>
+        :root {
+            --theme-color: #00BFA6;
+            --bg-color: #F4F6F9;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); overflow-x: hidden; }
+        .app-wrapper { display: flex; min-height: 100vh; width: 100vw; }
+        
+        /* Sidebar Styles (Disamakan persis dengan laporan.html) */
+        .app-sidebar {
+            width: 260px; background-color: #ffffff; border-right: 1px solid #e3e8ef;
+            display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 1030;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-brand { padding: 24px 20px; font-size: 1.15rem; font-weight: 700; color: var(--theme-color); border-bottom: 1px solid #f1f4f8; }
+        .sidebar-menu { padding: 15px 0; flex-grow: 1; overflow-y: auto; }
+        .nav-item-majoo { display: flex; align-items: center; gap: 12px; padding: 12px 24px; color: #4a5568; text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+        .nav-item-majoo:hover { background-color: #f8fafc; color: var(--theme-color); }
+        .nav-item-majoo.active { background-color: #e6fcf9; color: var(--theme-color); font-weight: 600; border-left: 4px solid var(--theme-color); padding-left: 20px; }
+
+        /* Content Area & Header */
+        .app-main-content { flex-grow: 1; margin-left: 260px; padding: 30px; min-width: 0; }
+        .m-header { height: 60px; background: #fff; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        
+        /* Android Style Quick Menu */
+        .quick-menu-box {
+            width: 55px; height: 55px; border-radius: 15px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 1.5rem; transition: transform 0.2s;
+        }
+        .quick-menu-btn { text-decoration: none; color: #555; font-size: 12px; font-weight: 600; text-align: center; display: block; }
+        .quick-menu-btn:hover .quick-menu-box { transform: scale(1.05); }
+
+        /* Android Style Android Summary Card */
+        .summary-card-android { background-color: var(--theme-color); padding: 20px; border-radius: 12px; color: white; box-shadow: 0 4px 6px rgba(0,191,166,0.15); }
+        .summary-label { font-size: 13px; opacity: 0.9; margin-bottom: 5px; }
+        .summary-value { font-size: 24px; font-weight: bold; }
+
+        /* Custom Native Chart Styles */
+        .chart-container-android { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .chart-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 20px; text-align: center; }
+        .chart-scroll-wrapper { overflow-x: auto; display: flex; align-items: flex-end; padding-bottom: 10px; }
+        .chart-col { display: flex; flex-direction: column; align-items: center; margin: 0 12px; min-width: 45px; }
+        .chart-col-value { font-size: 10px; color: #888; margin-bottom: 5px; }
+        .chart-bar-area { height: 120px; width: 28px; background-color: #F0F0F0; border-radius: 5px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+        .chart-bar-fill { background-color: var(--theme-color); width: 100%; border-radius: 5px; transition: height 0.5s ease-out; }
+        .chart-col-label { font-size: 10px; color: #666; margin-top: 8px; font-weight: bold; white-space: nowrap; }
+
+        /* List Items Cards style */
+        .list-card-android { display: flex; align-items: center; justify-content: space-between; background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #f0f0f0; }
+        .card-title-txt { font-size: 14px; font-weight: bold; color: #333; margin: 0; }
+        .card-subtitle-txt { font-size: 12px; color: #888; margin-top: 3px; margin-bottom: 0; }
+        .card-amount-txt { font-size: 15px; font-weight: bold; color: #333; text-align: right; }
+        
+        /* Badges */
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-top: 5px; text-transform: uppercase; }
+        .status-paid { background-color: #E8F5E9; color: #28A745; }
+        .status-draft { background-color: #FFF3CD; color: #856404; }
+
+        .mobile-header { display: none; background: white; border-bottom: 1px solid #e3e8ef; padding: 15px 20px; }
+        @media (max-width: 991.98px) {
+            .app-sidebar { transform: translateX(-100%); }
+            .app-sidebar.show { transform: translateX(0); }
+            .app-main-content { margin-left: 0; padding: 20px; }
+            .mobile-header { display: flex; justify-content: space-between; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="navbar-container"></div>
+
+    <div class="app-wrapper">
+        <aside class="app-sidebar" id="appSidebar">
+            <div class="sidebar-brand">
+                Kasir Style
+            </div>
+            <div class="sidebar-menu">
+                <a href="dashboard.html" class="nav-item-majoo active">
+                    <span class="menu-icon">🏠</span> Dashboard
+                </a>
+                <a href="laporan.html" class="nav-item-majoo">
+                    <span class="menu-icon">📊</span> Laporan
+                </a>
+            </div>
+        </aside>
+
+        <main class="app-main-content">
+            
+            <div class="m-header">
+                <div>
+                    <h5 class="mb-0 fw-bold" id="txtGreeting">Halo...</h5>
+                    <small class="text-muted" id="txtStoreName"><i class="bi bi-shop"></i> Memuat nama toko...</small>
+                </div>
+                <div class="d-none d-md-flex gap-2">
+                    <button class="btn btn-sm btn-light border" onclick="fetchDashboardData()">
+                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <div class="container-fluid p-0">
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-7">
+                        <div class="summary-card-android h-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="summary-label">Penjualan Hari Ini</div>
+                                    <div class="summary-value" id="txtTodaySales">Rp 0</div>
+                                </div>
+                                <i class="bi bi-wallet2 fs-3 opacity-75"></i>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 mt-3" style="font-size: 13px;">
+                                <i id="trendIcon" class="bi bi-graph-up"></i>
+                                <span id="txtSalesTrend">0% vs Kemarin</span>
+                            </div>
+                            <div class="mt-2 opacity-75" id="txtYesterdaySales" style="font-size: 11px;">Kemarin: Rp 0</div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12 col-md-5">
+                        <div class="card h-100 border-0 shadow-sm p-4 d-flex flex-column justify-content-center bg-white" style="border-radius: 12px;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="p-3 rounded-circle" style="background-color: #e6fcf9; color: var(--theme-color);">
+                                    <i class="bi bi-receipt fs-3"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small">Transaksi Hari Ini</div>
+                                    <h3 class="fw-bold text-dark mb-0" id="txtTodayTrxCount">0 Trx</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-3 text-secondary">Akses Cepat</h6>
+                <div class="card bg-white border-0 shadow-sm p-3 mb-4" style="border-radius: 12px;">
+                    <div class="row text-center g-2">
+                        <div class="col-3">
+                            <a href="transaksi.html" class="quick-menu-btn">
+                                <div class="quick-menu-box" style="background-color: #E0F7FA;"><i class="bi bi-calculator text-info"></i></div>
+                                Kasir
+                            </a>
+                        </div>
+                        <div class="col-3">
+                            <a href="produk.html" class="quick-menu-btn">
+                                <div class="quick-menu-box" style="background-color: #FFF3E0;"><i class="bi bi-box text-warning"></i></div>
+                                Produk
+                            </a>
+                        </div>
+                        <div class="col-3">
+                            <a href="keuangan.html" class="quick-menu-btn">
+                                <div class="quick-menu-box" style="background-color: #E8F5E9;"><i class="bi bi-cash-coin text-success"></i></div>
+                                Arus Kas
+                            </a>
+                        </div>
+                        <div class="col-3">
+                            <a href="laporan.html" class="quick-menu-btn">
+                                <div class="quick-menu-box" style="background-color: #F3E5F5;"><i class="bi bi-bar-chart-line text-primary"></i></div>
+                                Laporan
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container-android mb-4">
+                    <div class="chart-title">Grafik Penjualan 7 Hari Terakhir</div>
+                    <div class="chart-scroll-wrapper" id="chartContainer"></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 text-secondary">5 Transaksi Terakhir</h6>
+                    <a href="laporan.html" class="text-decoration-none small fw-bold" style="color: var(--theme-color);">Lihat Semua</a>
+                </div>
+
+                <div id="recentTransactionsContainer"></div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const dbClient = (typeof supabase !== 'undefined') ? supabase : (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Inisialisasi Kerangka Navbar Dinamis bergaya Majoo Android (Disamakan seperti laporan.html)
+            if (typeof renderNavbar === 'function') {
+                renderNavbar('dashboard');
+            }
+
+            const btnToggleMobile = document.getElementById('btnToggleMobileSidebar');
+            const sidebar = document.getElementById('appSidebar');
+            if(btnToggleMobile && sidebar) {
+                btnToggleMobile.addEventListener('click', () => {
+                    sidebar.classList.toggle('show');
+                });
+            }
+            fetchDashboardData();
+        });
+
+        async function fetchDashboardData() {
+            if (!dbClient) {
+                console.error("Supabase client belum terdeteksi.");
+                return;
+            }
+
+            try {
+                let userData = null;
+                let storeId = null;
+
+                const { data: { session } } = await dbClient.auth.getSession();
+
+                if (session && session.user) {
+                    userData = session.user;
+                    const meta = userData.user_metadata || {};
+                    storeId = meta.store_id || meta.storeId;
+                    document.getElementById('txtGreeting').innerText = `Halo, ${meta.name || userData.email} 👋`;
+                } else {
+                    const genericKeys = ['user_session', 'session', 'user', 'login_data', 'auth'];
+                    let foundData = null;
+
+                    for (const key of genericKeys) {
+                        const item = localStorage.getItem(key);
+                        if (item && item.includes('{')) {
+                            foundData = JSON.parse(item);
+                            break;
+                        }
+                    }
+
+                    if (!foundData) {
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const key = localStorage.key(i);
+                            if (key && key.includes('auth-token')) {
+                                foundData = JSON.parse(localStorage.getItem(key));
+                                break;
+                            }
+                        }
+                    }
+
+                    if (foundData) {
+                        userData = foundData.user || foundData.data || foundData;
+                        storeId = userData.store_id || foundData.store_id || userData.id_toko || userData.storeId;
+                        document.getElementById('txtGreeting').innerText = `Halo, ${userData.name || 'Kasir'} 👋`;
+                    }
+                }
+
+                if (!userData) {
+                    console.warn("Sesi kosong, memaksa parsing alternatif fallback data.");
+                    document.getElementById('txtGreeting').innerText = "Halo, Pengguna 👋";
+                    document.getElementById('txtStoreName').innerHTML = `<i class="bi bi-exclamation-triangle text-warning"></i> Sesi Menggunakan Mode Sandbox`;
+                }
+
+                console.log("DEBUG SYSTEM -> User terdeteksi:", userData, "Store ID:", storeId);
+
+                if (storeId) {
+                    const { data: storeData } = await dbClient
+                        .from('stores')
+                        .select('name')
+                        .eq('id', storeId)
+                        .single();
+                    
+                    if (storeData) {
+                        document.getElementById('txtStoreName').innerHTML = `<i class="bi bi-shop"></i> ${storeData.name}`;
+                    }
+                } else {
+                    document.getElementById('txtStoreName').innerHTML = `<i class="bi bi-shop"></i> Toko Utama`;
+                }
+
+                const now = new Date();
+                const startToday = new Date(now); startToday.setHours(0, 0, 0, 0);
+                const endToday = new Date(now); endToday.setHours(23, 59, 59, 999);
+                
+                const startYest = new Date(now); startYest.setDate(now.getDate() - 1); startYest.setHours(0, 0, 0, 0);
+                const endYest = new Date(now); endYest.setDate(now.getDate() - 1); endYest.setHours(23, 59, 59, 999);
+
+                const start7Days = new Date(now); start7Days.setDate(now.getDate() - 6); start7Days.setHours(0, 0, 0, 0);
+
+                let trxData = [];
+                let query = dbClient.from('transactions').select('created_at, grand_total, payment_status');
+                
+                if (storeId) {
+                    query = query.eq('store_id', storeId);
+                }
+                
+                const { data: fetchResult, error: errTrx } = await query
+                    .eq('payment_status', 'paid')
+                    .gte('created_at', start7Days.toISOString())
+                    .lte('created_at', endToday.toISOString());
+
+                if (fetchResult) trxData = fetchResult;
+                if (errTrx) console.error("Error fetching transactions:", errTrx);
+
+                let tSales = 0, tCount = 0, ySales = 0;
+                let dailyMap = {};
+
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date(now);
+                    d.setDate(now.getDate() - i);
+                    const dateStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                    dailyMap[dateStr] = 0;
+                }
+
+                trxData.forEach(trx => {
+                    const trxDate = new Date(trx.created_at);
+                    const dateStr = trxDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+                    if (dailyMap[dateStr] !== undefined) dailyMap[dateStr] += trx.grand_total;
+
+                    if (trxDate >= startToday && trxDate <= endToday) {
+                        tSales += trx.grand_total;
+                        tCount++;
+                    } else if (trxDate >= startYest && trxDate <= endYest) {
+                        ySales += trx.grand_total;
+                    }
+                });
+
+                document.getElementById('txtTodaySales').innerText = `Rp ${tSales.toLocaleString('id-ID')}`;
+                document.getElementById('txtTodayTrxCount').innerText = `${tCount} Trx`;
+                document.getElementById('txtYesterdaySales').innerText = `Kemarin: Rp ${ySales.toLocaleString('id-ID')}`;
+
+                let trend = 0;
+                if (ySales > 0) trend = ((tSales - ySales) / ySales) * 100;
+                else if (tSales > 0) trend = 100;
+
+                const txtTrend = document.getElementById('txtSalesTrend');
+                const iconTrend = document.getElementById('trendIcon');
+                txtTrend.innerText = `${Math.abs(trend).toFixed(1)}% vs Kemarin`;
+                if(trend >= 0) {
+                    iconTrend.className = "bi bi-graph-up text-white";
+                } else {
+                    iconTrend.className = "bi bi-graph-down text-warning";
+                }
+
+                const chartContainer = document.getElementById('chartContainer');
+                chartContainer.innerHTML = '';
+                const maxVal = Math.max(...Object.values(dailyMap), 0);
+
+                Object.keys(dailyMap).forEach(key => {
+                    const val = dailyMap[key];
+                    const pct = maxVal === 0 ? 0 : (val / maxVal) * 100;
+                    const formatLabelK = val >= 1000 ? `${(val/1000).toFixed(0)}k` : val;
+
+                    chartContainer.innerHTML += `
+                        <div class="chart-col">
+                            <span class="chart-col-value">${formatLabelK}</span>
+                            <div class="chart-bar-area">
+                                <div class="chart-bar-fill" style="height: ${pct}%;"></div>
+                            </div>
+                            <span class="chart-col-label">${key}</span>
+                        </div>
+                    `;
+                });
+
+                let recentTrx = [];
+                let recentQuery = dbClient.from('transactions').select('id, created_at, grand_total, payment_status');
+                
+                if (storeId) {
+                    recentQuery = recentQuery.eq('store_id', storeId);
+                }
+
+                const { data: latestData } = await recentQuery
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+                
+                if (latestData) recentTrx = latestData;
+
+                const trxContainer = document.getElementById('recentTransactionsContainer');
+                trxContainer.innerHTML = '';
+
+                if(recentTrx.length === 0) {
+                    trxContainer.innerHTML = `
+                        <div class="text-center p-4 bg-white text-muted rounded-3 border">
+                            <small>Belum ada data transaksi.</small>
+                        </div>
+                    `;
+                } else {
+                    recentTrx.forEach(trx => {
+                        const paid = trx.payment_status === 'paid';
+                        const trxCleanId = `TRX-${trx.id.split('-')[0].toUpperCase()}`;
+                        const timeStr = new Date(trx.created_at).toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+
+                        trxContainer.innerHTML += `
+                            <div class="list-card-android">
+                                <div>
+                                    <p class="card-title-txt">${trxCleanId}</p>
+                                    <p class="card-subtitle-txt"><i class="bi bi-clock"></i> ${timeStr}</p>
+                                </div>
+                                <div class="text-end">
+                                    <div class="card-amount-txt">Rp ${trx.grand_total.toLocaleString('id-ID')}</div>
+                                    <span class="status-badge ${paid ? 'status-paid' : 'status-draft'}">${trx.payment_status}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+            } catch (err) {
+                console.error("Gagal memuat interaksi komponen dashboard:", err);
+            }
+        }
+
+        function handleLogout() {
+            if (confirm('Apakah Anda yakin ingin keluar?')) {
+                localStorage.clear();
+                sessionStorage.clear();
+                window.location.href = 'login.html';
+            }
+        }
+    </script>
+</body>
+</html>

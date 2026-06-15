@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan & Analisis - Majoo Lite Style</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="configsupabase.js"></script>
+    <script src="app.js"></script>
+
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+            overflow-x: hidden;
+        }
+
+        /* --- LAYOUT UTAMA & SIDEBAR --- */
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100vw;
+        }
+        
+        /* Sidebar Tetap di Kiri (Desktop) & Responsif (Mobile) */
+        .app-sidebar {
+            width: 260px;
+            background-color: #ffffff;
+            border-right: 1px solid #e3e8ef;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 1030;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 24px 20px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0d6efd;
+            border-bottom: 1px solid #f1f4f8;
+            letter-spacing: -0.5px;
+        }
+
+        .sidebar-menu {
+            padding: 15px 0;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .nav-item-majoo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: #4a5568;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .nav-item-majoo:hover {
+            background-color: #f8fafc;
+            color: #0d6efd;
+        }
+
+        .nav-item-majoo.active {
+            background-color: #e6f0ff;
+            color: #0d6efd;
+            font-weight: 600;
+            border-left: 4px solid #0d6efd;
+            padding-left: 20px; /* Offset border lebar */
+        }
+
+        /* Konten Utama di Sebelah Kanan Sidebar */
+        .app-main-content {
+            flex-grow: 1;
+            margin-left: 260px;
+            padding: 30px;
+            min-width: 0; /* Mencegah flex item melar keluar layar */
+        }
+
+        /* --- KARTU & ELEMEN DESAIN MAJOO --- */
+        .m-card {
+            background: #ffffff;
+            border: 1px solid #e3e8ef;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+
+        .nav-tabs-majoo {
+            border-bottom: 1px solid #e3e8ef;
+        }
+
+        .nav-tabs-majoo .nav-link {
+            border: none;
+            color: #718096;
+            font-weight: 500;
+            padding: 14px 20px;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .nav-tabs-majoo .nav-link.active {
+            color: #0d6efd;
+            background: none;
+            font-weight: 600;
+        }
+
+        .nav-tabs-majoo .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: #0d6efd;
+            border-radius: 3px 3px 0 0;
+        }
+
+        .form-control, .form-select {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            color: #334155;
+            background-color: #f8fafc;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #0d6efd;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+        }
+
+        .btn-majoo {
+            background-color: #0d6efd;
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            border: none;
+        }
+
+        .btn-majoo:hover {
+            background-color: #0056d6;
+            color: white;
+        }
+
+        .product-table-header {
+            background-color: #f8fafc;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 0.8rem;
+            text-uppercase: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #e3e8ef;
+        }
+
+        .product-row {
+            border-bottom: 1px solid #f1f5f9;
+            align-items: center;
+            padding: 14px 20px;
+            transition: background-color 0.15s;
+        }
+
+        .product-row:hover {
+            background-color: #fdfefe;
+        }
+
+        .product-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Tombol Pemicu Mobile Menu Hambuger */
+        .mobile-header {
+            display: none;
+            background: white;
+            border-bottom: 1px solid #e3e8ef;
+            padding: 15px 20px;
+        }
+
+        /* --- RESPONSIVE BREAKPOINT (MOBILE) --- */
+        @media (max-width: 991.98px) {
+            .app-sidebar {
+                transform: translateX(-100%);
+            }
+            .app-sidebar.show {
+                transform: translateX(0);
+            }
+            .app-main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+            .mobile-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Khusus Tampilan Layar HP (Mobile) -->
+    <div class="mobile-header shadow-sm">
+        <button class="btn btn-outline-secondary btn-sm" id="btnToggleSidebar">☰ Menu</button>
+        <span class="fw-bold text-primary">Majoo Lite POS</span>
+        <div style="width: 40px;"></div> <!-- Penyeimbang Spasi -->
+    </div>
+
+    <div class="app-wrapper">
+        
+        <!-- SLIDE MENU SEBELAH KIRI (SIDEBAR) -->
+        <aside class="app-sidebar" id="sidebarContainer">
+            <div class="sidebar-brand d-flex align-items-center justify-content-between">
+                <span>majoo<span class="text-secondary fw-normal">lite</span></span>
+                <button class="btn-close d-lg-none" id="btnCloseSidebar" aria-label="Close"></button>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="dashboard.html" class="nav-item-majoo">
+                    <span>📊</span> Dashboard Ringkasan
+                </a>
+                <a href="transaction.html" class="nav-item-majoo">
+                    <span>🖥️</span> Mesin Kasir (POS)
+                </a>
+                <a href="products.html" class="nav-item-majoo active">
+                    <span>📦</span> Katalog & Inventori
+                </a>
+                <a href="laporan.html" class="nav-item-majoo">
+                    <span>📋</span> Laporan Buku Kas
+                </a>
+                <div class="border-top my-3 mx-3"></div>
+                <a href="#" class="nav-item-majoo text-danger" id="sidebarLogout">
+                    <span>🚪</span> Keluar Aplikasi
+                </a>
+            </nav>
+        </aside>
+
+        <!-- AREA UTAMA APLIKASI (KONTEN KANAN) -->
+        <main class="app-main-content">
+            
+            <!-- Informasi Atas / Top Bar -->
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <div>
+                    <h4 class="fw-bold m-0 text-dark">Katalog & Inventori</h4>
+                    <p class="text-muted m-0 small">Kelola ketersediaan stok barang dagangan toko Anda</p>
+                </div>
+                <button class="btn btn-white btn-sm border bg-white text-secondary fw-medium px-3 py-2" onclick="loadData()">
+                    Refresh Data ↻
+                </button>
+            </div>
+
+            <!-- Tab Navigasi Menu Datar -->
+            <ul class="nav nav-tabs-majoo mb-4" id="productTab" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" id="items-tab" data-bs-toggle="tab" data-bs-target="#items-panel" type="button" role="tab">Daftar Produk</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="categories-tab" data-bs-toggle="tab" data-bs-target="#categories-panel" type="button" role="tab">Kategori Barang</button>
+                </li>
+            </ul>
+
+            <!-- Konten Panel Tab -->
+            <div class="tab-content" id="productTabContent">
+                
+                <!-- PANEL 1: PRODUK -->
+                <div class="tab-pane fade show active" id="items-panel" role="tabpanel">
+                    <div class="row g-4">
+                        <!-- Sisi Kiri: Form Input -->
+                        <div class="col-xl-4 col-lg-5">
+                            <div class="m-card p-4 sticky-top" style="top: 20px; z-index: 1;">
+                                <h6 class="fw-bold text-dark mb-3">➕ Tambah Produk Baru</h6>
+                                <form id="prodForm" class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label small fw-medium text-secondary">Nama Produk</label>
+                                        <input type="text" id="pName" class="form-control" placeholder="Contoh: Kopi Susu Aren" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small fw-medium text-secondary">Kategori</label>
+                                        <select id="pCat" class="form-select" required>
+                                            <option value="">Pilih Kategori</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small fw-medium text-secondary">SKU / Kode Barcode</label>
+                                        <input type="text" id="pSku" class="form-control" placeholder="Opsional (cth: PROD-001)">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-medium text-secondary">Harga Jual</label>
+                                        <input type="number" id="pPrice" class="form-control" placeholder="Rp 0" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-medium text-secondary">Harga Modal</label>
+                                        <input type="number" id="pCost" class="form-control" placeholder="Rp 0">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small fw-medium text-secondary">Jumlah Stok Fisik</label>
+                                        <input type="number" id="pStock" class="form-control" value="0" required>
+                                    </div>
+                                    <div class="col-12 pt-2">
+                                        <button type="submit" class="btn btn-majoo w-100">Simpan Ke Katalog</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Sisi Kanan: Tabel List Produk Pro -->
+                        <div class="col-xl-8 col-lg-7">
+                            <div class="m-card overflow-hidden">
+                                <div class="row product-table-header m-0 p-3">
+                                    <div class="col-6 col-sm-7">Detail Produk</div>
+                                    <div class="col-3 col-sm-3 text-end">Harga</div>
+                                    <div class="col-3 col-sm-2 text-end">Stok</div>
+                                </div>
+                                <div id="prodListContainer">
+                                    <div class="text-center py-5 text-muted small">Memuat daftar barang...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL 2: KATEGORI -->
+                <div class="tab-pane fade" id="categories-panel" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-md-5">
+                            <div class="m-card p-4">
+                                <h6 class="fw-bold text-dark mb-3">📁 Buat Kategori Baru</h6>
+                                <form id="catForm">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-medium text-secondary">Nama Kategori</label>
+                                        <input type="text" id="catName" class="form-control" placeholder="Contoh: Minuman Dingin" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-majoo w-100">Tambah Kategori</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="m-card p-3">
+                                <h6 class="fw-bold text-secondary mb-3 p-1 text-uppercase tracking-wider small" style="font-size:0.75rem;">Daftar Kategori Terdaftar</h6>
+                                <div class="list-group list-group-flush" id="catListContainer">
+                                    <!-- Diisi lewat js -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // --- LOGIKA KENDALI INTERFASE SIDEBAR ---
+        const sidebar = document.getElementById('sidebarContainer');
+        
+        document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+            sidebar.classList.add('show');
+        });
+        
+        document.getElementById('btnCloseSidebar').addEventListener('click', () => {
+            sidebar.classList.remove('show');
+        });
+
+        document.getElementById('sidebarLogout').addEventListener('click', (e) => {
+            e.preventDefault();
+            if(confirm('Apakah Anda ingin keluar dari sistem kasir?')) {
+                localStorage.removeItem('pos_session');
+                window.location.href = 'login.html';
+            }
+        });
+
+        // --- MANAJEMEN DATA SUPABASE ---
+        let categoryMap = {};
+
+        async function loadData() {
+            try {
+                // 1. Ambil Data Kategori
+                const { data: cats } = await window.supabase.from('categories').select('*');
+                const selectElement = document.getElementById('pCat');
+                const catListContainer = document.getElementById('catListContainer');
+                
+                selectElement.innerHTML = '<option value="">Pilih Kategori</option>';
+                catListContainer.innerHTML = '';
+                categoryMap = {};
+
+                if (cats && cats.length > 0) {
+                    cats.forEach(c => {
+                        categoryMap[c.id] = c.name;
+                        selectElement.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                        catListContainer.innerHTML += `
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-1 border-bottom">
+                            <div class="fw-medium text-dark">📁 ${c.name}</div>
+                            <span class="text-muted small">ID: ${c.id.substring(0,6)}</span>
+                        </div>`;
+                    });
+                } else {
+                    catListContainer.innerHTML = '<div class="text-center py-3 text-muted small">Belum ada kelompok kategori.</div>';
+                }
+
+                // 2. Ambil Data Produk
+                const { data: prods } = await window.supabase.from('products').select('*').order('created_at', { ascending: false });
+                const prodContainer = document.getElementById('prodListContainer');
+                prodContainer.innerHTML = '';
+
+                if (prods && prods.length > 0) {
+                    prods.forEach(p => {
+                        const namaKat = categoryMap[p.category_id] || 'Tanpa Kategori';
+                        prodContainer.innerHTML += `
+                        <div class="row product-row m-0">
+                            <div class="col-6 col-sm-7">
+                                <div class="fw-bold text-dark text-truncate">${p.name}</div>
+                                <div class="text-muted small d-flex gap-2 align-items-center mt-0.5 flex-wrap" style="font-size: 0.78rem;">
+                                    <span class="bg-light px-1.5 py-0.5 border rounded text-secondary">${namaKat}</span>
+                                    <span>${p.sku ? 'SKU: ' + p.sku : ''}</span>
+                                </div>
+                            </div>
+                            <div class="col-3 col-sm-3 text-end">
+                                <span class="fw-bold text-primary">Rp ${p.price.toLocaleString('id-ID')}</span>
+                            </div>
+                            <div class="col-3 col-sm-2 text-end">
+                                <span class="badge ${p.stock <= 5 ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'} px-2.5 py-1.5 fw-semibold rounded">
+                                    ${p.stock}
+                                </span>
+                            </div>
+                        </div>`;
+                    });
+                } else {
+                    prodContainer.innerHTML = '<div class="text-center py-5 text-muted small">Katalog kosong. Silakan gunakan formulir kiri untuk membuat produk.</div>';
+                }
+
+            } catch (err) {
+                console.error("Kesalahan sinkronisasi data:", err);
+            }
+        }
+
+        // Simpan Kategori Baru
+        document.getElementById('catForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inputNama = document.getElementById('catName').value.trim();
+            const { error } = await window.supabase.from('categories').insert([{ name: inputNama }]);
+            if (error) return alert(error.message);
+            document.getElementById('catName').value = '';
+            loadData();
+        });
+
+        // Simpan Produk Baru
+        document.getElementById('prodForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('pName').value.trim(),
+                sku: document.getElementById('pSku').value.trim() || null,
+                category_id: document.getElementById('pCat').value || null,
+                price: parseFloat(document.getElementById('pPrice').value),
+                cost_price: parseFloat(document.getElementById('pCost').value) || 0,
+                stock: parseInt(document.getElementById('pStock').value) || 0,
+                is_active: true
+            };
+
+            const { error } = await window.supabase.from('products').insert([payload]);
+            if (error) return alert(error.message);
+            document.getElementById('prodForm').reset();
+            loadData();
+        });
+
+        window.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

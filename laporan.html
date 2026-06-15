@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan & Analisis - Kasir Style</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="configsupabase.js"></script>
+    <script src="app.js"></script>
+
+    <style>
+        :root {
+            --theme-color: #00BFA6;
+            --bg-color: #F4F6F9;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); overflow-x: hidden; }
+        .app-wrapper { display: flex; min-height: 100vh; width: 100vw; }
+        
+        /* Sidebar Styles */
+        .app-sidebar {
+            width: 260px; background-color: #ffffff; border-right: 1px solid #e3e8ef;
+            display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 1030;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-brand { padding: 24px 20px; font-size: 1.15rem; font-weight: 700; color: var(--theme-color); border-bottom: 1px solid #f1f4f8; }
+        .sidebar-menu { padding: 15px 0; flex-grow: 1; overflow-y: auto; }
+        .nav-item-majoo { display: flex; align-items: center; gap: 12px; padding: 12px 24px; color: #4a5568; text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+        .nav-item-majoo:hover { background-color: #f8fafc; color: var(--theme-color); }
+        .nav-item-majoo.active { background-color: #e6fcf9; color: var(--theme-color); font-weight: 600; border-left: 4px solid var(--theme-color); padding-left: 20px; }
+
+        /* Content Area & Header */
+        .app-main-content { flex-grow: 1; margin-left: 260px; padding: 30px; min-width: 0; }
+        .m-header { height: 60px; background: #fff; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        
+        /* Android Style Tabs Custom */
+        .tab-header-android { display: flex; background: white; border-bottom: 1px solid #DDD; margin-bottom: 15px; border-radius: 8px; overflow: hidden; }
+        .tab-btn-android { flex: 1; padding: 15px 0; text-align: center; border: none; background: none; font-weight: 600; color: #888; font-size: 13px; border-bottom: 3px solid transparent; transition: all 0.2s; }
+        .tab-btn-android.active { border-bottom-color: var(--theme-color); color: var(--theme-color); font-weight: 700; }
+
+        /* Android Style Filter Bar */
+        .filter-bar-android { display: flex; align-items: center; justify-content: center; background-color: #E0F7FA; padding: 12px; border-radius: 8px; margin-bottom: 20px; cursor: pointer; border: none; width: 100%; }
+        .filter-bar-text { font-size: 14px; font-weight: bold; color: #00838F; margin: 0 10px; }
+
+        /* Android Style Summary Card */
+        .summary-card-android { background-color: var(--theme-color); padding: 20px; border-radius: 12px; color: white; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,191,166,0.15); }
+        .summary-label { font-size: 13px; opacity: 0.9; margin-bottom: 5px; }
+        .summary-value { font-size: 26px; font-weight: bold; }
+        .summary-detail-row { display: flex; justify-content: space-between; width: 100%; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 15px; margin-top: 15px; }
+        .summary-detail-box { flex: 1; text-align: center; }
+        .summary-detail-title { opacity: 0.8; font-size: 11px; margin-bottom: 4px; }
+        .summary-detail-value { font-weight: bold; font-size: 16px; }
+
+        /* Custom Native Chart Styles */
+        .chart-container-android { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .chart-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 20px; text-align: center; }
+        .chart-scroll-wrapper { overflow-x: auto; display: flex; align-items: flex-end; padding-bottom: 10px; }
+        .chart-col { display: flex; flex-direction: column; align-items: center; margin: 0 15px; min-width: 45px; }
+        .chart-col-value { font-size: 10px; color: #888; margin-bottom: 5px; }
+        .chart-bar-area { height: 150px; width: 30px; background-color: #F0F0F0; border-radius: 5px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+        .chart-bar-fill { background-color: var(--theme-color); width: 100%; border-radius: 5px; transition: height 0.5s ease-out; }
+        .chart-col-label { font-size: 10px; color: #666; margin-top: 8px; font-weight: bold; white-space: nowrap; }
+
+        /* List Items Cards style */
+        .list-card-android { display: flex; align-items: center; justify-content: space-between; background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; border: 1px solid #f0f0f0; }
+        .card-title-txt { font-size: 14px; font-weight: bold; color: #333; margin: 0; }
+        .card-subtitle-txt { font-size: 12px; color: #888; margin-top: 3px; margin-bottom: 0; }
+        .card-amount-txt { font-size: 15px; font-weight: bold; color: #333; text-align: right; }
+        
+        /* Badges */
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-top: 5px; text-transform: uppercase; }
+        .status-paid { background-color: #E8F5E9; color: #28A745; }
+        .status-draft { background-color: #FFF3CD; color: #856404; }
+
+        /* Dashed Struk Divider */
+        .divider-struk { height: 1px; border-bottom: 1px dashed #DDD; margin: 15px 0; }
+
+        .mobile-header { display: none; background: white; border-bottom: 1px solid #e3e8ef; padding: 15px 20px; }
+        @media (max-width: 991.98px) {
+            .app-sidebar { transform: translateX(-100%); }
+            .app-sidebar.show { transform: translateX(0); }
+            .app-main-content { margin-left: 0; padding: 20px; }
+            .mobile-header { display: flex; justify-content: space-between; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="navbar-container"></div>
+
+    <div class="app-wrapper">
+        <main class="app-main-content">
+            <div class="m-header">
+                <span class="headerTitle fw-bold text-dark fs-5">Manajemen Laporan</span>
+                <span class="badge rounded-pill px-3 py-2" style="background-color: #E0F7FA; color: #00838F;">Pro Mode</span>
+            </div>
+
+            <div class="tab-header-android">
+                <button class="tab-btn-android active" id="tab-penjualan" onclick="switchReport('penjualan')">Penjualan</button>
+                <button class="tab-btn-android" id="tab-grafik" onclick="switchReport('grafik')">Grafik</button>
+                <button class="tab-btn-android" id="tab-keuangan" onclick="switchReport('keuangan')">Keuangan</button>
+                <button class="tab-btn-android" id="tab-produk" onclick="switchReport('produk')">Produk</button>
+            </div>
+
+            <button class="filter-bar-android" data-bs-toggle="modal" data-bs-target="#filterModal">
+                <span>📅</span>
+                <span class="filter-bar-text" id="filterLabelDisplay">Hari Ini</span>
+                <span>▼</span>
+            </button>
+
+            <div id="loadingIndicator" class="text-center py-5 d-none">
+                <div class="spinner-border" style="color: var(--theme-color);" role="status"></div>
+                <p class="text-muted small mt-2">Memuat data analisis...</p>
+            </div>
+
+            <div id="contentLayout">
+                <div class="summary-card-android" id="summaryCardContainer">
+                    <div class="summary-label" id="summaryLabelTitle">Total Pendapatan (Paid)</div>
+                    <div class="summary-value" id="summaryTotalValue">Rp 0</div>
+                    <div class="summary-detail-row" id="summaryExtraRow">
+                        <div class="summary-detail-box">
+                            <div class="summary-detail-title" id="summaryLeftTitle">Jml Transaksi</div>
+                            <div class="summary-detail-value" id="summaryLeftValue">0</div>
+                        </div>
+                        <div class="summary-detail-box">
+                            <div class="summary-detail-title" id="summaryRightTitle">Jml Produk</div>
+                            <div class="summary-detail-value" id="summaryRightValue">0 Item</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container-android mb-4 d-none" id="chartViewContainer">
+                    <div class="chart-title">Grafik Penjualan Harian (Paid)</div>
+                    <div class="chart-scroll-wrapper" id="chartScrollItems"></div>
+                </div>
+
+                <div id="listDataContainer"></div>
+
+                <div class="text-center my-4">
+                    <button class="btn btn-sm btn-light border px-4 fw-semibold text-secondary d-none" id="btnLoadMore" onclick="loadMoreData()">
+                        Muat Lebih Banyak...
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal fade" id="filterModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-end modal-sm">
+            <div class="modal-content border-0" style="border-radius: 20px 20px 0 0;">
+                <div class="modal-header border-0 pb-0">
+                    <h6 class="modal-title fw-bold">Pilih Periode</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-check py-2 border-bottom">
+                        <input class="form-check-input" type="radio" name="dateFilter" id="f-today" value="today" checked onchange="handleFilterRadioChange('today')">
+                        <label class="form-check-label ms-2" for="f-today">Hari Ini</label>
+                    </div>
+                    <div class="form-check py-2 border-bottom">
+                        <input class="form-check-input" type="radio" name="dateFilter" id="f-week" value="week" onchange="handleFilterRadioChange('week')">
+                        <label class="form-check-label ms-2" for="f-week">7 Hari Terakhir</label>
+                    </div>
+                    <div class="form-check py-2 border-bottom">
+                        <input class="form-check-input" type="radio" name="dateFilter" id="f-month" value="month" onchange="handleFilterRadioChange('month')">
+                        <label class="form-check-label ms-2" for="f-month">30 Hari Terakhir</label>
+                    </div>
+                    <div class="form-check py-2">
+                        <input class="form-check-input" type="radio" name="dateFilter" id="f-custom" value="custom" onchange="handleFilterRadioChange('custom')">
+                        <label class="form-check-label ms-2" for="f-custom">Pilih Tanggal Manual</label>
+                    </div>
+
+                    <div class="row g-2 mt-2 d-none" id="customDateFormBox">
+                        <div class="col-6">
+                            <label class="small text-muted mb-1">Dari Tanggal</label>
+                            <input type="date" id="filterStartDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label class="small text-muted mb-1">Sampai Tanggal</label>
+                            <input type="date" id="filterEndDate" class="form-control form-control-sm">
+                        </div>
+                    </div>
+
+                    <button class="btn w-100 text-white fw-bold mt-4" style="background-color: var(--theme-color); border-radius: 8px;" onclick="applyFilterAndSearch()">
+                        Terapkan Filter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="border-radius: 14px;">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h6 class="modal-title fw-bold">Detail Transaksi</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <h5 class="fw-bold text-center mb-1 text-dark" id="modalStrukId">TRX-XXXXXX</h5>
+                    <p class="small text-muted text-center" id="modalStrukTime">--:--</p>
+                    <div class="divider-struk"></div>
+                    
+                    <div id="modalStrukItems"></div>
+
+                    <div class="divider-struk"></div>
+                    <div class="d-flex justify-content-between align-items-center fw-bold">
+                        <span class="text-dark fs-6">TOTAL</span>
+                        <span class="fs-5" style="color: var(--theme-color);" id="modalStrukGrandTotal">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        let activeTab = 'penjualan'; 
+        let dateFilter = 'today'; 
+        let currentPageOffset = 0;
+        const LIMIT_PER_PAGE = 5; 
+        let rawProductDataCache = []; 
+
+        const formatTgl = (d) => d.toISOString().split('T')[0];
+        document.getElementById('filterStartDate').value = formatTgl(new Date());
+        document.getElementById('filterEndDate').value = formatTgl(new Date());
+
+        // Inisialisasi Kerangka Navbar Dinamis bergaya Majoo Android dari app.js
+        renderNavbar('laporan');
+
+        function handleFilterRadioChange(val) {
+            dateFilter = val;
+            const formBox = document.getElementById('customDateFormBox');
+            if (val === 'custom') {
+                formBox.classList.remove('d-none');
+            } else {
+                formBox.classList.add('d-none');
+            }
+        }
+
+        function getDateRange() {
+            const now = new Date();
+            let start = new Date();
+            let end = new Date();
+            
+            start.setHours(0, 0, 0, 0);
+            end.setHours(23, 59, 59, 999);
+
+            if (dateFilter === 'week') {
+                start.setDate(now.getDate() - 7);
+            } else if (dateFilter === 'month') {
+                start.setDate(now.getDate() - 30);
+            } else if (dateFilter === 'custom') {
+                start = new Date(document.getElementById('filterStartDate').value); start.setHours(0,0,0,0);
+                end = new Date(document.getElementById('filterEndDate').value); end.setHours(23,59,59,999);
+            }
+            return { start: start.toISOString(), end: end.toISOString() };
+        }
+
+        function updateFilterBarLabel() {
+            const labelEl = document.getElementById('filterLabelDisplay');
+            if (dateFilter === 'today') labelEl.innerText = 'Hari Ini';
+            else if (dateFilter === 'week') labelEl.innerText = '7 Hari Terakhir';
+            else if (dateFilter === 'month') labelEl.innerText = '30 Hari Terakhir';
+            else {
+                const s = new Date(document.getElementById('filterStartDate').value).toLocaleDateString('id-ID', { day:'numeric', month:'short' });
+                const e = new Date(document.getElementById('filterEndDate').value).toLocaleDateString('id-ID', { day:'numeric', month:'short' });
+                labelEl.innerText = `${s} - ${e}`;
+            }
+        }
+
+        function applyFilterAndSearch() {
+            const modalElement = document.getElementById('filterModal');
+            const modalInstance = bootstrap.Modal.getInstance(modalElement);
+            if(modalInstance) modalInstance.hide();
+            
+            updateFilterBarLabel();
+            resetAndFetchAll();
+        }
+
+        function switchReport(tabName) {
+            activeTab = tabName;
+            document.querySelectorAll('.tab-btn-android').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            resetAndFetchAll();
+        }
+
+        function resetAndFetchAll() {
+            currentPageOffset = 0;
+            rawProductDataCache = [];
+            document.getElementById('listDataContainer').innerHTML = '';
+            document.getElementById('btnLoadMore').classList.add('d-none');
+            executeFetch();
+        }
+
+        function executeFetch() {
+            document.getElementById('loadingIndicator').classList.remove('d-none');
+            const { start, end } = getDateRange();
+
+            if (activeTab === 'grafik') {
+                document.getElementById('chartViewContainer').classList.remove('d-none');
+            } else {
+                document.getElementById('chartViewContainer').classList.add('d-none');
+            }
+
+            if (activeTab === 'produk') {
+                document.getElementById('summaryExtraRow').classList.add('d-none');
+            } else {
+                document.getElementById('summaryExtraRow').classList.remove('d-none');
+            }
+
+            fetchSummaryAndChart(start, end);
+        }
+
+        function loadMoreData() {
+            currentPageOffset += LIMIT_PER_PAGE;
+            const { start, end } = getDateRange();
+            if (activeTab === 'produk') {
+                renderProductList();
+            } else {
+                fetchPaginatedData(start, end);
+            }
+        }
+
+        // ==================== AGREGASI DATA & SUMMARY UPDATE ====================
+        async function fetchSummaryAndChart(start, end) {
+            try {
+                if (activeTab === 'penjualan' || activeTab === 'grafik') {
+                    document.getElementById('summaryLabelTitle').innerText = "Total Pendapatan (Paid)";
+                    document.getElementById('summaryLeftTitle').innerText = "Jml Transaksi";
+                    document.getElementById('summaryRightTitle').innerText = "Jml Produk";
+                    
+                    const { data } = await window.supabase.from('transactions')
+                        .select('created_at, grand_total, total_items, payment_status')
+                        .gte('created_at', start).lte('created_at', end);
+
+                    let count = 0, items = 0, total = 0;
+                    const dailyMap = {};
+
+                    if (data) {
+                        data.forEach(row => {
+                            if (row.payment_status === 'paid') {
+                                count++;
+                                items += (row.total_items || 0);
+                                total += (row.grand_total || 0);
+
+                                const dateStr = new Date(row.created_at).toLocaleDateString('id-ID', {day:'numeric', month:'short'});
+                                dailyMap[dateStr] = (dailyMap[dateStr] || 0) + row.grand_total;
+                            }
+                        });
+                    }
+
+                    document.getElementById('summaryTotalValue').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+                    document.getElementById('summaryLeftValue').innerText = count;
+                    document.getElementById('summaryRightValue').innerText = `${items} Item`;
+
+                    if (activeTab === 'grafik') {
+                        const chartArr = Object.keys(dailyMap).map(key => ({ label: key, value: dailyMap[key] })).slice(-7);
+                        const chartScroll = document.getElementById('chartScrollItems');
+                        chartScroll.innerHTML = '';
+
+                        if (chartArr.length === 0) {
+                            chartScroll.innerHTML = `<div class="text-center w-100 py-3 text-muted small">Belum ada data grafik di periode ini.</div>`;
+                        } else {
+                            const maxValue = Math.max(...chartArr.map(d => d.value)) || 1;
+                            chartArr.forEach(d => {
+                                const heightPct = (d.value / maxValue) * 100;
+                                const displayVal = d.value >= 1000 ? `${(d.value/1000).toFixed(0)}k` : d.value;
+                                chartScroll.innerHTML += `
+                                <div class="chart-col">
+                                    <span class="chart-col-value">${displayVal}</span>
+                                    <div class="chart-bar-area">
+                                        <div class="chart-bar-fill" style="height: ${heightPct}%"></div>
+                                    </div>
+                                    <span class="chart-col-label">${d.label}</span>
+                                </div>`;
+                            });
+                        }
+                    }
+
+                    fetchPaginatedData(start, end);
+
+                } else if (activeTab === 'produk') {
+                    document.getElementById('summaryLabelTitle').innerText = "Total Produk Terjual (Paid)";
+                    
+                    const { data: allItems } = await window.supabase.from('transaction_details')
+                        .select('product_id, product_name, quantity, total, transactions!inner(created_at, payment_status)')
+                        .eq('transactions.payment_status', 'paid')
+                        .gte('transactions.created_at', start)
+                        .lte('transactions.created_at', end);
+
+                    let aggregated = {};
+                    let totalBarang = 0;
+
+                    if (allItems) {
+                        allItems.forEach(item => {
+                            if (!aggregated[item.product_id]) {
+                                aggregated[item.product_id] = { name: item.product_name, qty: 0, total: 0 };
+                            }
+                            aggregated[item.product_id].qty += item.quantity;
+                            aggregated[item.product_id].total += item.total;
+                            totalBarang += item.quantity;
+                        });
+                    }
+
+                    document.getElementById('summaryTotalValue').innerText = `${totalBarang} Item`;
+                    rawProductDataCache = Object.values(aggregated).sort((a, b) => b.qty - a.qty);
+                    
+                    renderProductList();
+
+                } else if (activeTab === 'keuangan') {
+                    document.getElementById('summaryLabelTitle').innerText = "Sisa Kas / Keuntungan Bersih";
+                    document.getElementById('summaryLeftTitle').innerText = "Total Masuk";
+                    document.getElementById('summaryRightTitle').innerText = "Total Keluar";
+
+                    const { data: cashData } = await window.supabase.from('cash_flows')
+                        .select('amount, type')
+                        .gte('created_at', start).lte('created_at', end);
+
+                    let totalMasuk = 0;
+                    let totalKeluar = 0;
+
+                    if (cashData) {
+                        cashData.forEach(cf => {
+                            if (cf.type === 'income') totalMasuk += cf.amount;
+                            if (cf.type === 'expense') totalKeluar += cf.amount;
+                        });
+                    }
+
+                    let sisaSaldo = totalMasuk - totalKeluar;
+                    
+                    document.getElementById('summaryTotalValue').innerText = `Rp ${sisaSaldo.toLocaleString('id-ID')}`;
+                    document.getElementById('summaryLeftValue').innerText = `Rp ${totalMasuk.toLocaleString('id-ID')}`;
+                    document.getElementById('summaryRightValue').innerText = `Rp ${totalKeluar.toLocaleString('id-ID')}`;
+
+                    fetchPaginatedData(start, end);
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loadingIndicator').classList.add('d-none');
+            }
+        }
+
+        // ==================== PAGINATED DATA FETCH ====================
+        async function fetchPaginatedData(start, end) {
+            const listContainer = document.getElementById('listDataContainer');
+            const targetTable = activeTab === 'keuangan' ? 'cash_flows' : 'transactions';
+
+            try {
+                const { data, error } = await window.supabase.from(targetTable)
+                    .select('*')
+                    .gte('created_at', start)
+                    .lte('created_at', end)
+                    .order('created_at', { ascending: false })
+                    .range(currentPageOffset, currentPageOffset + LIMIT_PER_PAGE - 1);
+
+                if (error) throw error;
+                document.getElementById('loadingIndicator').classList.add('d-none');
+
+                if (!data || data.length === 0) {
+                    if (currentPageOffset === 0) {
+                        listContainer.innerHTML = `<p class="text-center text-muted py-4 small">Tidak ada data transaksi.</p>`;
+                    }
+                    document.getElementById('btnLoadMore').classList.add('d-none');
+                    return;
+                }
+
+                data.forEach(item => {
+                    const jam = new Date(item.created_at).toLocaleString('id-ID', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+                    
+                    if (targetTable === 'transactions') {
+                        const fakeTrxId = `TRX-${item.id.split('-')[0].toUpperCase()}`;
+                        const badgeClass = item.payment_status === 'paid' ? 'status-paid' : 'status-draft';
+                        
+                        listContainer.innerHTML += `
+                        <div class="list-card-android" onclick="openDetailTrxModal('${item.id}')">
+                            <div>
+                                <h6 class="card-title-txt">${fakeTrxId}</h6>
+                                <p class="card-subtitle-txt">${jam}</p>
+                                <span class="status-badge ${badgeClass}">${item.payment_status}</span>
+                            </div>
+                            <div class="card-amount-txt">Rp ${(item.grand_total || 0).toLocaleString('id-ID')}</div>
+                        </div>`;
+                    } else {
+                        const isIncome = item.type === 'income';
+                        const textAmtColor = isIncome ? '#28A745' : '#DC3545';
+                        const prefixSign = isIncome ? '+' : '-';
+
+                        listContainer.innerHTML += `
+                        <div class="list-card-android" style="cursor: default;">
+                            <div>
+                                <h6 class="card-title-txt">${item.notes || 'Arus Kas'}</h6>
+                                <p class="card-subtitle-txt">${jam}</p>
+                            </div>
+                            <div class="card-amount-txt" style="color: ${textAmtColor};">${prefixSign} Rp ${(item.amount || 0).toLocaleString('id-ID')}</div>
+                        </div>`;
+                    }
+                });
+
+                if (data.length === LIMIT_PER_PAGE) {
+                    document.getElementById('btnLoadMore').classList.remove('d-none');
+                } else {
+                    document.getElementById('btnLoadMore').classList.add('d-none');
+                }
+            } catch(err) {
+                console.error(err);
+                document.getElementById('loadingIndicator').classList.add('d-none');
+            }
+        }
+
+        function renderProductList() {
+            document.getElementById('loadingIndicator').classList.add('d-none');
+            const listContainer = document.getElementById('listDataContainer');
+            
+            const slicedProducts = rawProductDataCache.slice(currentPageOffset, currentPageOffset + LIMIT_PER_PAGE);
+
+            if (slicedProducts.length === 0 && currentPageOffset === 0) {
+                listContainer.innerHTML = `<p class="text-center text-muted py-4 small">Tidak ada produk terjual periode ini.</p>`;
+                return;
+            }
+
+            slicedProducts.forEach((item, index) => {
+                const nomorUrut = currentPageOffset + index + 1;
+                listContainer.innerHTML += `
+                <div class="list-card-android" style="cursor: default;">
+                    <div class="d-flex align-items-center">
+                        <span class="fw-bold me-3 text-secondary" style="width: 20px;">${nomorUrut}</span>
+                        <div>
+                            <h6 class="card-title-txt">📦 ${item.name}</h6>
+                            <p class="card-subtitle-txt">Terjual: ${item.qty} pcs</p>
+                        </div>
+                    </div>
+                    <div class="card-amount-txt" style="color: var(--theme-color);">Rp ${item.total.toLocaleString('id-ID')}</div>
+                </div>`;
+            });
+
+            if (rawProductDataCache.length > (currentPageOffset + LIMIT_PER_PAGE)) {
+                document.getElementById('btnLoadMore').classList.remove('d-none');
+            } else {
+                document.getElementById('btnLoadMore').classList.add('d-none');
+            }
+        }
+
+        // ==================== DETAIL STRUK NOTA MODAL INTERACTION ====================
+        async function openDetailTrxModal(transactionId) {
+            try {
+                const modalEl = document.getElementById('detailModal');
+                const bsModal = new bootstrap.Modal(modalEl);
+                
+                document.getElementById('modalStrukId').innerText = 'Loading...';
+                document.getElementById('modalStrukTime').innerText = '--:--';
+                document.getElementById('modalStrukItems').innerHTML = '';
+                document.getElementById('modalStrukGrandTotal').innerText = 'Rp 0';
+                
+                bsModal.show();
+
+                // Ambil Data Utama Transaksi
+                const { data: trx } = await window.supabase.from('transactions').select('*').eq('id', transactionId).single();
+                if (!trx) return;
+
+                const fakeId = `TRX-${trx.id.split('-')[0].toUpperCase()}`;
+                const tglBiasa = new Date(trx.created_at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+                
+                document.getElementById('modalStrukId').innerText = fakeId;
+                document.getElementById('modalStrukTime').innerText = tglBiasa;
+                document.getElementById('modalStrukGrandTotal').innerText = `Rp ${trx.grand_total.toLocaleString('id-ID')}`;
+
+                // Ambil Komponen Detail Transaksi Terkait
+                const { data: details } = await window.supabase.from('transaction_details').select('*').eq('transaction_id', transactionId);
+                const itemsContainer = document.getElementById('modalStrukItems');
+                
+                if (details && details.length > 0) {
+                    details.forEach(item => {
+                        itemsContainer.innerHTML += `
+                        <div class="d-flex justify-content-between align-items-start small text-dark mb-2">
+                            <div>
+                                <div class="fw-bold">${item.product_name}</div>
+                                <div class="text-muted">${item.quantity} x Rp ${item.price.toLocaleString('id-ID')}</div>
+                            </div>
+                            <div class="fw-semibold text-end">Rp ${item.total.toLocaleString('id-ID')}</div>
+                        </div>`;
+                    });
+                } else {
+                    itemsContainer.innerHTML = '<p class="text-center text-muted small my-2">Item rincian kosong.</p>';
+                }
+
+            } catch (err) {
+                console.error('Gagal memuat rincian transaksi:', err);
+            }
+        }
+
+        // Jalankan fetch otomatis saat halaman pertama kali dibuka
+        executeFetch();
+    </script>
+</body>
+</html>
